@@ -525,6 +525,7 @@ export function SurveyPopup({ shipName, shipId }: { shipName: string; shipId: st
   const [isOpen, setIsOpen] = useState(false);
   const [satisfaction, setSatisfaction] = useState<number | null>(null);
   const [helpful, setHelpful] = useState<string | null>(null);
+  const [checked, setChecked] = useState<string | null>(null);
   const [comment, setComment] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
@@ -538,12 +539,26 @@ export function SurveyPopup({ shipName, shipId }: { shipName: string; shipId: st
     const hideUntil = localStorage.getItem(key);
     const isSnoozed = hideUntil && Date.now() < parseInt(hideUntil, 10);
 
-    if (!isSnoozed) {
-      const timer = setTimeout(() => {
-        setIsOpen(true);
-      }, 4000); // 4초 뒤 노출
-      return () => clearTimeout(timer);
-    }
+    if (isSnoozed) return;
+
+    // 정보를 실제로 본 뒤에 묻도록: 링크를 보고 돌아왔을 때, 또는 20초 머문 뒤 노출
+    let opened = false;
+    let wasHidden = false;
+    const open = () => {
+      if (opened) return;
+      opened = true;
+      setIsOpen(true);
+    };
+    const onVisibility = () => {
+      if (document.visibilityState === 'hidden') wasHidden = true;
+      else if (wasHidden) setTimeout(open, 800);
+    };
+    const timer = setTimeout(open, 20000);
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => {
+      clearTimeout(timer);
+      document.removeEventListener('visibilitychange', onVisibility);
+    };
   }, []);
 
   const snooze = () => {
@@ -575,8 +590,8 @@ export function SurveyPopup({ shipName, shipId }: { shipName: string; shipId: st
       helpful,
       comment: comment.trim() || null,
       ship: shipName || null,
-      easy_to_find: null,
-      checked: null
+      easy_to_find: helpful, // '필요한 안전정보를 쉽게 확인하셨나요?' 응답 (helpful과 동일 문항)
+      checked
     };
 
     try {
@@ -689,7 +704,7 @@ export function SurveyPopup({ shipName, shipId }: { shipName: string; shipId: st
             {/* 별점을 누르면 열리는 추가 문항 */}
             <div 
               style={{
-                maxHeight: satisfaction ? '260px' : '0',
+                maxHeight: satisfaction ? '380px' : '0',
                 opacity: satisfaction ? 1 : 0,
                 overflow: 'hidden',
                 transition: 'max-height .35s ease, opacity .35s ease'
@@ -714,6 +729,31 @@ export function SurveyPopup({ shipName, shipId }: { shipName: string; shipId: st
                       background: helpful === item.key ? '#1f7a8c' : '#fff',
                       color: helpful === item.key ? '#fff' : '#5b7081',
                       borderColor: helpful === item.key ? '#1f7a8c' : '#dbe6ed',
+                      transition: '.14s'
+                    }}
+                  >
+                    {item.label}
+                  </button>
+                ))}
+              </div>
+              <div style={{ fontSize: '14.5px', fontWeight: 700, margin: '14px 0 8px' }}>
+                승선 전 우리 배 안전정보(점검표·규정)를 확인하셨나요?
+              </div>
+              <div style={{ display: 'flex', gap: '8px' }}>
+                {[
+                  { key: 'yes', label: '네, 확인했어요' },
+                  { key: 'no', label: '아니요' }
+                ].map((item) => (
+                  <button
+                    key={item.key}
+                    onClick={() => setChecked(item.key)}
+                    style={{
+                      flex: 1, padding: '11px 4px', border: '1.5px solid #dbe6ed',
+                      borderRadius: '12px', fontSize: '14px', fontWeight: 700,
+                      cursor: 'pointer', fontFamily: 'inherit', minHeight: '46px',
+                      background: checked === item.key ? '#1f7a8c' : '#fff',
+                      color: checked === item.key ? '#fff' : '#5b7081',
+                      borderColor: checked === item.key ? '#1f7a8c' : '#dbe6ed',
                       transition: '.14s'
                     }}
                   >

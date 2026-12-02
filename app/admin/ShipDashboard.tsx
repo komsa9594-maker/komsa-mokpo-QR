@@ -889,6 +889,8 @@ export default function ShipDashboard({ ship, config, overallStats, announcement
             const helpfulYes = filteredSurveys.filter((s: any) => s.helpful === 'yes').length;
             const helpfulOk = filteredSurveys.filter((s: any) => s.helpful === 'ok').length;
             const helpfulNo = filteredSurveys.filter((s: any) => s.helpful === 'no').length;
+            const checkedYes = filteredSurveys.filter((s: any) => s.checked === 'yes').length;
+            const checkedNo = filteredSurveys.filter((s: any) => s.checked === 'no').length;
 
             return (
               <>
@@ -923,6 +925,20 @@ export default function ShipDashboard({ ship, config, overallStats, announcement
                   </div>
                 </div>
 
+                <div className={styles.chartCard} style={{ marginBottom: '2rem' }}>
+                  <div className={styles.chartHeader}><Target size={18} /> 승선 전 안전정보(점검표·규정) 확인 여부</div>
+                  <div style={{ display: 'flex', gap: '1rem', marginTop: '1rem', flexWrap: 'wrap' }}>
+                    <div style={{ flex: 1, minWidth: '100px', background: '#f0fdf4', border: '1px solid #bbf7d0', padding: '1.2rem', borderRadius: '12px', textAlign: 'center' }}>
+                      <div style={{ fontSize: '1.5rem', fontWeight: 900, color: '#16a34a' }}>{checkedYes}</div>
+                      <div style={{ fontSize: '0.85rem', color: '#15803d', fontWeight: 700, marginTop: '0.3rem' }}>확인했어요</div>
+                    </div>
+                    <div style={{ flex: 1, minWidth: '100px', background: '#fef2f2', border: '1px solid #fecaca', padding: '1.2rem', borderRadius: '12px', textAlign: 'center' }}>
+                      <div style={{ fontSize: '1.5rem', fontWeight: 900, color: '#ef4444' }}>{checkedNo}</div>
+                      <div style={{ fontSize: '0.85rem', color: '#b91c1c', fontWeight: 700, marginTop: '0.3rem' }}>확인 안 함</div>
+                    </div>
+                  </div>
+                </div>
+
                 <div className={styles.sectionHeader}>
                   <div className={styles.sectionTitle}><MessageSquare size={18} color="#0ea5e9" /> 최근 접수된 상세 의견</div>
                 </div>
@@ -942,6 +958,11 @@ export default function ShipDashboard({ ship, config, overallStats, announcement
                             }}>
                               {s.helpful === 'yes' ? '정보 찾기 쉬움' : (s.helpful === 'no' ? '정보 찾기 어려움' : '보통')}
                             </span>
+                            {s.checked && (
+                              <span className={`${styles.badge}`} style={{ background: s.checked === 'yes' ? '#0ea5e9' : '#94a3b8', color: '#fff', fontWeight: 800 }}>
+                                {s.checked === 'yes' ? '안전정보 확인함' : '안전정보 미확인'}
+                              </span>
+                            )}
                           </div>
                           <span style={{ fontSize: '0.8rem', color: '#64748b', fontWeight: 700 }}>
                             {new Date(s.createdAt).toLocaleString('ko-KR')}
