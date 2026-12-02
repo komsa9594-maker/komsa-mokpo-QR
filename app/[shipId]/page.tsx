@@ -91,10 +91,6 @@ export default async function ShipPage({ params }: { params: Promise<{ shipId: s
     </>
   );
 
-  // 🌊 기상청 해상 예보 조회
-  const { fetchSeaWeather } = await import('../lib/weather');
-  const weather = await fetchSeaWeather(ship.weatherRegId || '12A30100');
-
   // 🔊 TTS 데이터 준비
   const ttsSchedules = (schedules || []).map((s: any) => ({
     time: formatTime(s.sail_tm),

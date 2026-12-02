@@ -1,8 +1,12 @@
 /**
- * KOMSA MTIS Open API - 운항 일정 정보 헬퍼
- * API No. 35 - /api/oprt-schd-info
+ * 운항 일정 정보 헬퍼
+ * 1순위: Supabase Edge Function `ferry-api` (공공데이터포털 공단 운항일정 v2 프록시, 5분 캐시)
+ * 2순위: KOMSA MTIS Open API 직접 호출 (KOMSA_API_KEY가 있을 때만, ferry-api 장애 대비)
  */
 
+const FERRY_API_BASE =
+  process.env.FERRY_API_URL || 'https://fnpsaypaxpxyyqmrqwai.supabase.co/functions/v1/ferry-api';
+const FERRY_SCHEDULE_PATH = '/B554035/oprt-schd-info-v2/get-oprt-schd-info-v2';
 const KOMSA_BASE = 'https://mtisopenapi.komsa.or.kr';
 
 export type SailSchedule = {
@@ -46,24 +50,51 @@ function getToday(): string {
  * 오늘 데이터가 없으면 내일 데이터를 반환합니다.
  */
 export async function fetchShipSchedule(shipName: string): Promise<SailSchedule[] | null> {
-  const apiKey = process.env.KOMSA_API_KEY;
-  if (!apiKey) {
-    console.warn('[KOMSA] API 키가 설정되지 않았습니다.');
-    return null;
-  }
-
   const today = getToday();
   const tomorrow = getTomorrow();
 
   // 오늘 일정 먼저 조회
-  const schedules = await fetchScheduleByDate(shipName, today, apiKey);
+  const schedules = await fetchScheduleByDate(shipName, today);
   if (schedules && schedules.length > 0) return schedules;
 
   // 오늘 데이터가 없으면 내일 조회
-  return fetchScheduleByDate(shipName, tomorrow, apiKey);
+  return fetchScheduleByDate(shipName, tomorrow);
 }
 
-async function fetchScheduleByDate(
+async function fetchScheduleByDate(shipName: string, date: string): Promise<SailSchedule[] | null> {
+  const viaFerryApi = await fetchFromFerryApi(shipName, date);
+  if (viaFerryApi !== null) return viaFerryApi;
+
+  // ferry-api 장애 시에만 공단 API 직접 호출
+  const apiKey = process.env.KOMSA_API_KEY;
+  if (!apiKey) return null;
+  return fetchFromKomsa(shipName, date, apiKey);
+}
+
+async function fetchFromFerryApi(shipName: string, date: string): Promise<SailSchedule[] | null> {
+  const params = new URLSearchParams({
+    pageNo: '1',
+    numOfRows: '50',
+    rlvtYmd: date,
+    dataType: 'JSON',
+    psnshpNm: shipName,
+  });
+  const url = `${FERRY_API_BASE}${FERRY_SCHEDULE_PATH}?${params.toString()}`;
+
+  try {
+    const res = await fetch(url, { cache: 'no-store' }); // ferry-api가 자체적으로 5분 캐시
+    if (!res.ok) {
+      console.error(`[ferry-api] 오류: ${res.status} ${res.statusText}`);
+      return null;
+    }
+    return parseScheduleResponse(await res.json(), 'ferry-api');
+  } catch (e) {
+    console.error('[ferry-api] 네트워크 오류:', e);
+    return null;
+  }
+}
+
+async function fetchFromKomsa(
   shipName: string,
   date: string,
   apiKey: string
@@ -88,47 +119,49 @@ async function fetchScheduleByDate(
       return null;
     }
 
-    const data = await res.json();
-
-    // 오류 코드 체크 - KOMSA 성공 코드는 '200' (NORMAL_SERVICE)
-    const header = data?.response?.header;
-    if (!header) return null;
-    
-    if (header.resultMsg === 'NOT_FOUND_DATA' || header.resultCode === '153') {
-      // 해당 날짜에 데이터 없음 (정상적인 상황)
-      return [];
-    }
-    
-    if (header.resultMsg !== 'NORMAL_SERVICE') {
-      console.warn(`[KOMSA] API 오류: ${header.resultCode} - ${header.resultMsg}`);
-      return null;
-    }
-
-    // 다양한 응답 구조 처리
-    const body = data?.response?.body;
-    let items = null;
-    if (body?.items?.item) {
-      items = Array.isArray(body.items.item) ? body.items.item : [body.items.item];
-    } else if (Array.isArray(data)) {
-      items = data;
-    } else if (data?.list && Array.isArray(data.list)) {
-      items = data.list;
-    }
-
-    if (items) {
-      // 출항 시각(sail_tm) 기준으로 오름차순 정렬
-      return items.sort((a: any, b: any) => {
-        const timeA = parseInt(a.sail_tm || '0', 10);
-        const timeB = parseInt(b.sail_tm || '0', 10);
-        return timeA - timeB;
-      });
-    }
-
-    return null;
+    return parseScheduleResponse(await res.json(), 'KOMSA');
   } catch (e) {
     console.error('[KOMSA] 네트워크 오류:', e);
     return null;
   }
+}
+
+function parseScheduleResponse(data: any, source: string): SailSchedule[] | null {
+  // 오류 코드 체크 - 성공 코드는 '200' (NORMAL_SERVICE)
+  const header = data?.response?.header;
+  if (!header) return null;
+
+  if (header.resultMsg === 'NOT_FOUND_DATA' || header.resultCode === '153') {
+    // 해당 날짜에 데이터 없음 (정상적인 상황)
+    return [];
+  }
+
+  if (header.resultMsg !== 'NORMAL_SERVICE') {
+    console.warn(`[${source}] API 오류: ${header.resultCode} - ${header.resultMsg}`);
+    return null;
+  }
+
+  // 다양한 응답 구조 처리
+  const body = data?.response?.body;
+  let items = null;
+  if (body?.items?.item) {
+    items = Array.isArray(body.items.item) ? body.items.item : [body.items.item];
+  } else if (Array.isArray(data)) {
+    items = data;
+  } else if (data?.list && Array.isArray(data.list)) {
+    items = data.list;
+  }
+
+  if (items) {
+    // 출항 시각(sail_tm) 기준으로 오름차순 정렬
+    return items.sort((a: any, b: any) => {
+      const timeA = parseInt(a.sail_tm || '0', 10);
+      const timeB = parseInt(b.sail_tm || '0', 10);
+      return timeA - timeB;
+    });
+  }
+
+  return null;
 }
 
 /** 운항 구분 코드를 한국어 레이블 + 색상으로 변환 */
