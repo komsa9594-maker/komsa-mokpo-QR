@@ -6,6 +6,8 @@ import { LanguageSwitcher } from './LanguageSwitcher';
 import { BandStatusButton } from './BandStatusButton';
 import { ShieldCheck, Activity, MapPin, Zap, CheckSquare, Navigation, ShieldAlert } from 'lucide-react';
 import { fetchShipSchedule, getStatusInfo, formatTime, formatDate } from '../lib/komsa';
+import { cookies, headers } from 'next/headers';
+import { resolveLang, localeOf, t, trStatus, trPort, trReason, LANG_COOKIE } from '../lib/i18n';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 0; // 캐시 즉시 무효화
@@ -20,6 +22,10 @@ export default async function ShipPage({ params }: { params: Promise<{ shipId: s
   });
 
   if (!ship) return notFound();
+
+  // 🌐 언어: 사용자가 고른 언어(쿠키) → 없으면 휴대폰 언어 설정 → 기본 한국어
+  const lang = resolveLang((await cookies()).get(LANG_COOKIE)?.value, (await headers()).get('accept-language'));
+  const locale = localeOf(lang);
 
   const config = await prisma.systemConfig.findUnique({ where: { id: 'global' } });
   const announcements = await prisma.announcement.findMany({
@@ -69,17 +75,8 @@ export default async function ShipPage({ params }: { params: Promise<{ shipId: s
   const statusInfo = getStatusInfo(mainSchedule);
 
   // KST 기준 오늘 날짜 (Vercel UTC 서버에서도 정확히 동작)
-  const kstFormatter = new Intl.DateTimeFormat('ko-KR', {
-    timeZone: 'Asia/Seoul',
-    year: 'numeric',
-    month: 'numeric',
-    day: 'numeric',
-    weekday: 'short',
-  });
-  const kstParts = kstFormatter.formatToParts(new Date());
-  const kstMonth = kstParts.find(p => p.type === 'month')?.value || '';
-  const kstDay = kstParts.find(p => p.type === 'day')?.value || '';
-  const kstWeekday = kstParts.find(p => p.type === 'weekday')?.value || '';
+  const kstDateText = new Intl.DateTimeFormat(locale, { timeZone: 'Asia/Seoul', month: lang === 'ko' ? 'long' : 'short', day: 'numeric' }).format(new Date());
+  const kstWeekday = new Intl.DateTimeFormat(locale, { timeZone: 'Asia/Seoul', weekday: 'short' }).format(new Date());
   
   // 요일별 색상
   const kstDow = new Intl.DateTimeFormat('en-US', { timeZone: 'Asia/Seoul', weekday: 'short' }).format(new Date());
@@ -87,29 +84,29 @@ export default async function ShipPage({ params }: { params: Promise<{ shipId: s
   
   const displayDate = (
     <>
-      {kstMonth}월 {kstDay}일 <span style={{ color: dayColor, fontWeight: 900 }}>({kstWeekday})</span>
+      {kstDateText} <span style={{ color: dayColor, fontWeight: 900 }}>({kstWeekday})</span>
     </>
   );
 
   // 🔊 TTS 데이터 준비
   const ttsSchedules = (schedules || []).map((s: any) => ({
     time: formatTime(s.sail_tm),
-    from: s.oport_nm || '',
-    to: s.dest_nm || '',
-    status: (s.nvg_stts_nm || s.nvg_se_nm || '정상')
+    from: trPort(lang, s.oport_nm || ''),
+    to: trPort(lang, s.dest_nm || ''),
+    status: trStatus(lang, s.nvg_stts_nm || s.nvg_se_nm || '정상')
   }));
 
   const ttsData = {
     shipName: ship.name,
-    statusLabel: statusInfo.label,
+    statusLabel: trStatus(lang, statusInfo.label),
     schedules: ttsSchedules
   };
 
   return (
     <div className={styles.container}>
-      <NoticePopup message={config?.tomorrowWeather} announcements={announcements} />
-      <SurveyPopup shipName={ship.name} shipId={ship.id} />
-      <TtsButton ttsData={ttsData} />
+      <NoticePopup message={config?.tomorrowWeather} announcements={announcements} lang={lang} />
+      <SurveyPopup shipName={ship.name} shipId={ship.id} lang={lang} />
+      <TtsButton ttsData={ttsData} lang={lang} />
       <Tracker shipId={ship.id} />
       
       <header className={styles.header} style={{ 
@@ -119,7 +116,7 @@ export default async function ShipPage({ params }: { params: Promise<{ shipId: s
       }}>
         {/* 🌐 다국어 번역 스위처 (우측 상단 배치) */}
         <div style={{ position: 'absolute', top: '16px', right: '16px', zIndex: 100 }}>
-          <LanguageSwitcher />
+          <LanguageSwitcher current={lang} />
         </div>
 
         {/* 🏛️ 최상단: 공단 공식 로고 */}
@@ -134,7 +131,7 @@ export default async function ShipPage({ params }: { params: Promise<{ shipId: s
         {/* 🚢 선박 이름 */}
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '10px' }}>
           <h1 className={styles.shipName} style={{ fontSize: '2.1rem', marginBottom: 0, letterSpacing: '-1.2px' }}>{ship.name}</h1>
-          <FavoriteButton shipId={ship.id} />
+          <FavoriteButton shipId={ship.id} lang={lang} />
         </div>
       </header>
 
@@ -142,10 +139,10 @@ export default async function ShipPage({ params }: { params: Promise<{ shipId: s
         <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%', marginBottom: '4px', borderBottom: '1px solid #f1f5f9', paddingBottom: '6px' }}>
             <span style={{ fontSize: '0.78rem', color: '#238299', fontWeight: 900 }}>
-               ● 실시간 연동 중 
+               {t(lang, 'live')}
             </span>
             <span style={{ fontSize: '0.72rem', color: '#94a3b8', fontWeight: 700 }}>
-               {new Intl.DateTimeFormat('ko-KR', { timeZone: 'Asia/Seoul', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date())} 업데이트
+               {t(lang, 'updated', { time: new Intl.DateTimeFormat(locale, { timeZone: 'Asia/Seoul', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date()) })}
             </span>
           </div>
           
@@ -166,7 +163,7 @@ export default async function ShipPage({ params }: { params: Promise<{ shipId: s
               fontSize: '1.15rem', boxShadow: '0 4px 12px rgba(0,0,0,0.1)',
               display: 'flex', alignItems: 'center', gap: '6px'
             }}>
-              {statusInfo.emoji} {statusInfo.label}
+              {statusInfo.emoji} {trStatus(lang, statusInfo.label)}
             </div>
           </div>
 
@@ -186,9 +183,9 @@ export default async function ShipPage({ params }: { params: Promise<{ shipId: s
               return (
                 <div key={i} style={{ display: 'flex', gap: '0.8rem', alignItems: 'center', justifyContent: 'center', marginBottom: '0.6rem' }}>
                   <span style={{ fontWeight: 900, fontSize: '1rem', color: '#1e293b' }}>🕐 {formatTime(s.sail_tm)}</span>
-                  <span style={{ fontSize: '0.72rem', fontWeight: 900, padding: '3px 10px', borderRadius: '6px', background: statusBg, border: `1px solid ${statusColor}44`, color: statusColor }}>{statusTxt}</span>
+                  <span style={{ fontSize: '0.72rem', fontWeight: 900, padding: '3px 10px', borderRadius: '6px', background: statusBg, border: `1px solid ${statusColor}44`, color: statusColor }}>{trStatus(lang, statusTxt)}</span>
                   <span style={{ opacity: 0.1 }}>|</span>
-                  <span style={{ fontWeight: 600, fontSize: '0.88rem', color: '#64748b' }}>{s.oport_nm} ➔ {s.dest_nm}</span>
+                  <span style={{ fontWeight: 600, fontSize: '0.88rem', color: '#64748b' }}>{trPort(lang, s.oport_nm)} ➔ {trPort(lang, s.dest_nm)}</span>
                 </div>
               );
             };
@@ -198,7 +195,7 @@ export default async function ShipPage({ params }: { params: Promise<{ shipId: s
                {schedules.length > 5 && (
                  <details style={{ marginTop: '0.3rem' }}>
                    <summary style={{ cursor: 'pointer', textAlign: 'center', color: '#0284c7', fontWeight: 800, fontSize: '0.85rem', padding: '0.4rem', borderRadius: '10px', background: '#e0f2fe' }}>
-                     나머지 {schedules.length - 5}개 스케줄 더보기 ▼
+                     {t(lang, 'moreSchedules', { n: schedules.length - 5 })}
                    </summary>
                    <div style={{ marginTop: '0.6rem' }}>
                      {schedules.slice(5).map((s: any, i: number) => renderScheduleItem(s, i + 5))}
@@ -212,20 +209,20 @@ export default async function ShipPage({ params }: { params: Promise<{ shipId: s
           {/* 기상청 날씨 및 안전 진단 카드 임시 제거 (사용자 요청) */}
           {statusInfo.reason && (
             <p style={{ color: '#ef4444', fontWeight: 800, fontSize: '0.85rem', textAlign: 'center', margin: '6px 0', border: '1px dashed #fee2e2', padding: '6px', borderRadius: '12px', background: '#fff5f5' }}>
-              ⚠️ 사유: {statusInfo.reason}
+              {t(lang, 'reason', { r: trReason(lang, statusInfo.reason) })}
             </p>
           )}
 
           {/* 밴드 이동 버튼 */}
           <div style={{ marginTop: '0.8rem' }}>
-             <BandStatusButton shipId={ship.id} />
+             <BandStatusButton shipId={ship.id} lang={lang} />
           </div>
         </div>
       </div>
 
       <section className={styles.section}>
         <h2 className={styles.sectionTitle} style={{ justifyContent: 'space-between' }}>
-           <span><ShieldCheck size={18} /> 선박 필수 안전 정보</span>
+           <span><ShieldCheck size={18} /> {t(lang, 'secSafety')}</span>
            <img src="/haesooho_search.jpg" alt="조사하는 해수호" style={{ width: '36px', height: '36px', borderRadius: '50%', border: '2px solid #00d4ff', marginLeft: 'auto' }} />
         </h2>
         <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
@@ -234,8 +231,11 @@ export default async function ShipPage({ params }: { params: Promise<{ shipId: s
             linkId="core_checklist" 
             url={ship.checklistUrl || ""} 
             title="출항 전 점검표 확인" 
-            description="우리 배가 안전하게 점검되었는지 최신 점검표를 직접 확인해보세요!"
-            guideText="점검표 보기"
+            label={t(lang, 'checklistTitle')}
+            description={t(lang, 'checklistDesc')}
+            guideText={t(lang, 'checklistGuide')}
+            note={t(lang, 'koreanOnlyTag')}
+            lang={lang}
             iconName="ClipboardCheck" 
             primary={true} 
           />
@@ -244,8 +244,11 @@ export default async function ShipPage({ params }: { params: Promise<{ shipId: s
             linkId="core_regulations" 
             url={ship.regulationsUrl || ""} 
             title="운항관리규정 열람" 
-            description="선박 통제 규정, 차량 적재 및 허용 기준 등을 확인할 수 있습니다."
-            guideText="규정 보기"
+            label={t(lang, 'regsTitle')}
+            description={t(lang, 'regsDesc')}
+            guideText={t(lang, 'regsGuide')}
+            note={t(lang, 'koreanOnlyTag')}
+            lang={lang}
             iconName="BookOpen" 
             primary={false} 
           />
@@ -254,8 +257,11 @@ export default async function ShipPage({ params }: { params: Promise<{ shipId: s
             linkId="core_safety" 
             url={ship.safetyInfoUrl || ""} 
             title="여객선 안전정보 조회" 
-            description="선박 검사 이력과 사고 현황 등 안전 핵심 정보를 투명하게 공개합니다."
-            guideText="정보 보기"
+            label={t(lang, 'safetyTitle')}
+            description={t(lang, 'safetyDesc')}
+            guideText={t(lang, 'safetyGuide')}
+            note={t(lang, 'koreanOnlyTag')}
+            lang={lang}
             iconName="Info" 
             primary={false} 
           />
@@ -264,7 +270,7 @@ export default async function ShipPage({ params }: { params: Promise<{ shipId: s
 
       <section className={styles.section} style={{ marginTop: '2.5rem' }}>
         <h2 className={styles.sectionTitle} style={{ justifyContent: 'space-between' }}>
-           <span><Activity size={18} /> 편리한 부가 서비스 안내</span>
+           <span><Activity size={18} /> {t(lang, 'secExtra')}</span>
            <img src="/komat_like.jpg" alt="최고 공단 캐릭터" style={{ width: '36px', height: '36px', borderRadius: '50%', border: '2px solid #00d4ff', marginLeft: 'auto' }} />
         </h2>
         <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
@@ -275,8 +281,11 @@ export default async function ShipPage({ params }: { params: Promise<{ shipId: s
             linkId="global_cert" 
             url="https://www.komsa.or.kr/prog/crtfctSailing/kor/sub03_0206/list.do?searchJbcd=F" 
             title="운항증명서 발급하기" 
-            description="여객선의 운항과 결항 사실을 증빙할 수 있는 문서를 쉽고 빠르게 발급받으세요."
-            guideText="발급하기"
+            label={t(lang, 'certTitle')}
+            description={t(lang, 'certDesc')}
+            guideText={t(lang, 'certGuide')}
+            note={t(lang, 'koreanOnlyTag')}
+            lang={lang}
             iconName="📜" 
             primary={true} 
           />
@@ -309,30 +318,39 @@ export default async function ShipPage({ params }: { params: Promise<{ shipId: s
               return timeA - timeB;
             })
             .map((link: any) => {
-              let desc = link.description || '여객선 이용을 위한 편리한 부가 서비스입니다.';
-              let guideText = link.guideText || '바로가기';
+              let desc = link.description || t(lang, 'linkDefaultDesc');
+              let guideText = link.guideText || t(lang, 'linkDefaultGuide');
               let icon = link.icon || 'ExternalLink';
               let myUrl = link.url;
               let displayTitle = link.title || '';
+              let koTitle = displayTitle; // 통계 집계용 한국어 제목 (언어와 무관하게 동일)
 
               // 프리미엄 UI 및 문구 오버라이드
               if (displayTitle.includes('PATIS') || displayTitle.includes('위치')) {
-                 desc = '공식 앱을 설치하고 전국 모든 여객선의 실시간 위치와 정보를 손쉽게 확인하세요.';
-                 guideText = '앱 설치';
+                 desc = t(lang, 'mtisDesc');
+                 guideText = t(lang, 'mtisGuide');
                  icon = 'MapPin';
-                 displayTitle = "실시간 선박 위치 (MTIS 앱)";
+                 koTitle = '실시간 선박 위치 (MTIS 앱)';
+                 displayTitle = t(lang, 'mtisTitle');
                  myUrl = "https://play.google.com/store/apps/details?id=kr.or.komsa.mtis&pcampaignid=web_share";
               } 
               else if (displayTitle.includes('VR')) {
-                 desc = '가상현실로 체험하는 여객선 안전 교육 콘텐츠를 시청하세요.';
-                 guideText = '체험하기';
+                 desc = t(lang, 'vrDesc');
+                 guideText = t(lang, 'vrGuide');
+                 if (lang !== 'ko') displayTitle = t(lang, 'vrTitle');
                  icon = 'Glasses';
               }
               else if (displayTitle.includes('전기차')) {
-                 desc = '사전 예약을 통해 출항 전 전기차 배터리 안심 점검서비스를 무상으로 받아보세요.';
-                 guideText = '안심 예약';
+                 desc = t(lang, 'evDesc');
+                 guideText = t(lang, 'evGuide');
                  icon = 'BatteryCharging';
-                 displayTitle = "전기차 배터리 안심 점검 서비스";
+                 koTitle = '전기차 배터리 안심 점검 서비스';
+                 displayTitle = t(lang, 'evTitle');
+              }
+              else if (lang !== 'ko' && displayTitle.includes('섬') && displayTitle.includes('관광')) {
+                 desc = t(lang, 'islandDesc');
+                 guideText = t(lang, 'islandGuide');
+                 displayTitle = t(lang, 'islandTitle');
               }
 
               return (
@@ -341,8 +359,10 @@ export default async function ShipPage({ params }: { params: Promise<{ shipId: s
                   shipId={ship.id} 
                   linkId={link.id} 
                   url={myUrl} 
-                  title={displayTitle} 
+                  title={koTitle} 
+                  label={displayTitle}
                   description={desc}
+                  lang={lang}
                   guideText={guideText}
                   iconName={icon} 
                 />
@@ -352,9 +372,10 @@ export default async function ShipPage({ params }: { params: Promise<{ shipId: s
       </section>
 
       <footer style={{ textAlign: 'center', marginTop: '4rem', paddingBottom: '3.5rem', fontSize: '0.8rem', color: '#64748b', borderTop: '1px solid #e2e8f0', paddingTop: '2.5rem' }}>
-         <p style={{ fontWeight: 850, color: '#334155', marginBottom: '0.8rem', fontSize: '0.95rem' }}>한국해양교통안전공단 목포운항관리센터</p>
-         <p style={{ color: '#94a3b8', fontSize: '0.75rem' }}>© {new Date().getFullYear()} MOKPO MARITIME SAFETY. 본 관리 시스템의 모든 권리는 공단에 있습니다.</p>
-         <p style={{ marginTop: '12px', letterSpacing: '0.5px', color: '#0284c7', fontWeight: 700, fontSize: '0.85rem' }}>🌊 세상에서 가장 안전한 바닷길을 만듭니다.</p>
+         <p style={{ fontWeight: 850, color: '#334155', marginBottom: '0.8rem', fontSize: '0.95rem' }}>{t(lang, 'footerOrg')}</p>
+         {lang !== 'ko' && <p style={{ color: '#94a3b8', fontSize: '0.75rem', marginTop: '-0.5rem', marginBottom: '0.8rem' }}>{t(lang, 'footerOrgSub')}</p>}
+         <p style={{ color: '#94a3b8', fontSize: '0.75rem' }}>© {new Date().getFullYear()} MOKPO MARITIME SAFETY. {t(lang, 'footerRights')}</p>
+         <p style={{ marginTop: '12px', letterSpacing: '0.5px', color: '#0284c7', fontWeight: 700, fontSize: '0.85rem' }}>{t(lang, 'footerSlogan')}</p>
       </footer>
     </div>
   );

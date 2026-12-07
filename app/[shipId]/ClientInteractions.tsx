@@ -4,8 +4,14 @@
 import React, { useEffect, useState, useRef, useCallback } from 'react';
 import { Anchor, BatteryCharging, BookOpen, Bus, CalendarClock, CheckSquare, ChevronRight, ClipboardCheck, ExternalLink, Glasses, Heart, Info, MapPin, Navigation, Volume2, VolumeX, Zap } from 'lucide-react';
 import styles from './page.module.css';
+import { t, localeOf, type Lang } from '../lib/i18n';
 
-export function NoticePopup({ message, announcements = [] }: { message?: string | null; announcements?: any[] }) {
+// **굵게** 표시를 <b>로 바꿔 주는 작은 도우미
+function rich(text: string) {
+  return text.split('**').map((part, i) => (i % 2 === 1 ? <b key={i}>{part}</b> : <React.Fragment key={i}>{part}</React.Fragment>));
+}
+
+export function NoticePopup({ message, announcements = [], lang = 'ko' }: { message?: string | null; announcements?: any[]; lang?: Lang }) {
   const [isOpen, setIsOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
   const [selectedImage, setSelectedImage] = useState<string | null>(null); // For fullscreen lightbox
@@ -51,7 +57,7 @@ export function NoticePopup({ message, announcements = [] }: { message?: string 
   if (items.length === 0 && message && message.trim() !== '') {
     items.push({
       id: 'legacy',
-      title: '알림 메시지',
+      title: t(lang, 'noticeLegacyTitle'),
       content: message,
       imageUrl: null,
       createdAt: new Date()
@@ -92,7 +98,7 @@ export function NoticePopup({ message, announcements = [] }: { message?: string 
             boxShadow: '0 8px 20px rgba(139, 92, 246, 0.4)', whiteSpace: 'nowrap',
             fontSize: '0.95rem', letterSpacing: '-0.3px', display: 'flex', alignItems: 'center', gap: '6px'
           }}>
-            <span>🔔</span> 공지사항 및 시간표 안내
+            <span>🔔</span> {t(lang, 'noticeHeader')}
           </div>
           
           {/* Scrollable notices container */}
@@ -105,6 +111,11 @@ export function NoticePopup({ message, announcements = [] }: { message?: string 
             flexDirection: 'column',
             gap: '1.5rem'
           }}>
+            {lang !== 'ko' && (
+              <div style={{ fontSize: '0.8rem', color: '#64748b', background: '#f1f5f9', borderRadius: '10px', padding: '8px 12px', fontWeight: 700 }}>
+                🌐 {t(lang, 'noticeKoreanOnly')}
+              </div>
+            )}
             {items.map((ann, idx) => (
               <div 
                 key={ann.id} 
@@ -158,7 +169,7 @@ export function NoticePopup({ message, announcements = [] }: { message?: string 
                       padding: '4px 10px', borderRadius: '12px', fontSize: '0.7rem', 
                       fontWeight: 800, backdropFilter: 'blur(4px)' 
                     }}>
-                      🔍 크게보기
+                      {t(lang, 'noticeZoom')}
                     </div>
                   </div>
                 )}
@@ -177,7 +188,7 @@ export function NoticePopup({ message, announcements = [] }: { message?: string 
                 transition: 'all 0.2s'
               }}
             >
-              오늘 하루 보지 않기
+              {t(lang, 'hideToday')}
             </button>
             <button
               onClick={() => closePopup(false)}
@@ -189,7 +200,7 @@ export function NoticePopup({ message, announcements = [] }: { message?: string 
                 boxShadow: '0 4px 12px rgba(124, 58, 237, 0.25)'
               }}
             >
-              확인
+              {t(lang, 'ok')}
             </button>
           </div>
         </div>
@@ -224,7 +235,7 @@ export function NoticePopup({ message, announcements = [] }: { message?: string 
             padding: '8px 16px', borderRadius: '20px', fontSize: '0.9rem', 
             fontWeight: 800, border: '1px solid rgba(255,255,255,0.3)' 
           }}>
-            터치하여 닫기 ✕
+            {t(lang, 'noticeTapClose')}
           </div>
         </div>
       )}
@@ -239,7 +250,7 @@ export function Tracker({ shipId }: { shipId: string }) {
   return null;
 }
 
-export function FavoriteButton({ shipId, shipName }: { shipId: string; shipName?: string }) {
+export function FavoriteButton({ shipId, shipName, lang = 'ko' }: { shipId: string; shipName?: string; lang?: Lang }) {
   const [isFavorite, setIsFavorite] = useState(false);
   const [showGuide, setShowGuide] = useState(false);
   const [isIOS, setIsIOS] = useState(false);
@@ -334,37 +345,37 @@ export function FavoriteButton({ shipId, shipName }: { shipId: string; shipName?
           >
             <div style={{ fontSize: '3.5rem', marginBottom: '1rem', filter: 'drop-shadow(0 4px 6px rgba(0,0,0,0.2))' }}>❤️</div>
             <h3 style={{ fontSize: '1.7rem', fontWeight: 900, color: '#e11d48', marginBottom: '0.8rem', letterSpacing: '-1px' }}>
-              '이 배 찜하기' 완료!
+              {t(lang, 'favDone')}
             </h3>
             <p style={{ fontSize: '1.1rem', color: '#475569', fontWeight: 800, marginBottom: '2rem', lineHeight: 1.5 }}>
-              바탕화면에 설치해두시면<br/>더욱 편하게 보실 수 있습니다.
+              {t(lang, 'favDesc').split('\n').map((line, i) => <React.Fragment key={i}>{i > 0 && <br/>}{line}</React.Fragment>)}
             </p>
 
             <div style={{ background: '#f8fafc', borderRadius: '20px', padding: '1.5rem 1.2rem', marginBottom: '2rem', textAlign: 'left', border: '2px solid #e2e8f0' }}>
               <p style={{ fontSize: '1.1rem', fontWeight: 900, color: '#0f172a', marginBottom: '1rem' }}>
-                📱 내 폰 바탕화면에 추가하는 법:
+                {t(lang, 'favHowto')}
               </p>
               
               {isIOS ? (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
                   <div style={{ fontSize: '1.05rem', color: '#334155', display: 'flex', gap: '10px' }}>
                     <span style={{color:'#e11d48', fontWeight:900}}>①</span>
-                    <span>화면 밑의 <b>사각형 화살표 (↑)</b> 터치</span>
+                    <span>{rich(t(lang, 'favIos1'))}</span>
                   </div>
                   <div style={{ fontSize: '1.05rem', color: '#334155', display: 'flex', gap: '10px' }}>
                     <span style={{color:'#e11d48', fontWeight:900}}>②</span>
-                    <span><b>'홈 화면에 추가'</b> 터치 끝!</span>
+                    <span>{rich(t(lang, 'favStep2'))}</span>
                   </div>
                 </div>
               ) : (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
                   <div style={{ fontSize: '1.05rem', color: '#334155', display: 'flex', gap: '10px' }}>
                     <span style={{color:'#e11d48', fontWeight:900}}>①</span>
-                    <span>화면 구석의 <b>점 세개 (⋮)</b> 터치</span>
+                    <span>{rich(t(lang, 'favAnd1'))}</span>
                   </div>
                   <div style={{ fontSize: '1.05rem', color: '#334155', display: 'flex', gap: '10px' }}>
                     <span style={{color:'#e11d48', fontWeight:900}}>②</span>
-                    <span><b>'홈 화면에 추가'</b> 터치 끝!</span>
+                    <span>{rich(t(lang, 'favStep2'))}</span>
                   </div>
                 </div>
               )}
@@ -380,7 +391,7 @@ export function FavoriteButton({ shipId, shipName }: { shipId: string; shipName?
                 boxShadow: '0 8px 15px rgba(225, 29, 72, 0.4)'
               }}
             >
-              내용을 확인했습니다
+              {t(lang, 'favOk')}
             </button>
           </div>
         </div>,
@@ -391,9 +402,12 @@ export function FavoriteButton({ shipId, shipName }: { shipId: string; shipName?
 }
 
 export function ActionButton({ 
-  shipId, linkId, url, title, iconName, primary = false, description, guideText, isFree = false
+  shipId, linkId, url, title, label, note, lang = 'ko', iconName, primary = false, description, guideText, isFree = false
 }: { 
   shipId: string; 
+  label?: string; // 화면에 보이는 제목 (없으면 title). title은 통계용 한국어 제목
+  note?: string; // 예: 외국어 화면에서 '한국어 문서' 안내
+  lang?: Lang;
   linkId?: string; 
   url: string; 
   title: string; 
@@ -450,7 +464,7 @@ export function ActionButton({
           {/* 📝 텍스트 + 우측 컨테이너 (정렬 유지) */}
           <div style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center', minHeight: '56px', gap: '5px', minWidth: 0 }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <span className={styles.actionTitle} style={{ lineHeight: 1.2 }}>{title}</span>
+              <span className={styles.actionTitle} style={{ lineHeight: 1.2 }}>{label || title}</span>
               {guideText && (
                 <span className={styles.actionGuide}>
                   {guideText} <ChevronRight size={14} strokeWidth={3} />
@@ -461,6 +475,11 @@ export function ActionButton({
             {description && (
               <span className={styles.actionDesc}>
                 {description}
+                {note && (
+                  <span style={{ marginLeft: '6px', fontSize: '0.7rem', fontWeight: 800, color: '#64748b', background: '#f1f5f9', border: '1px solid #e2e8f0', borderRadius: '6px', padding: '1px 6px', whiteSpace: 'nowrap' }}>
+                    {note}
+                  </span>
+                )}
               </span>
             )}
             
@@ -496,10 +515,10 @@ export function ActionButton({
             }}
           >
             <div style={{ fontSize: '3.5rem', marginBottom: '1rem', filter: 'drop-shadow(0 4px 6px rgba(0,0,0,0.3))' }}>🚧</div>
-            <h3 style={{ color: '#fff', fontSize: '1.3rem', fontWeight: 800, marginBottom: '1rem', letterSpacing: '-0.5px' }}>서비스 안내</h3>
+            <h3 style={{ color: '#fff', fontSize: '1.3rem', fontWeight: 800, marginBottom: '1rem', letterSpacing: '-0.5px' }}>{t(lang, 'popupTitle')}</h3>
             <p style={{ color: 'rgba(255,255,255,0.7)', fontSize: '0.95rem', lineHeight: 1.6, marginBottom: '2rem', wordBreak: 'keep-all' }}>
-              해당 선박의 <b>{title}</b> 정보가 아직 등록되지 않았거나, 시스템 연결 오류를 <b>해결 중</b>입니다.<br/><br/>
-              최대한 빠르게 안전 정보를 확인하실 수 있도록 조치하겠습니다.
+              {rich(t(lang, 'popupBody', { title: label || title }))}<br/><br/>
+              {t(lang, 'popupBody2')}
             </p>
             <button
               onClick={() => setShowPopup(false)}
@@ -510,7 +529,7 @@ export function ActionButton({
                 boxShadow: '0 8px 20px rgba(0, 212, 255, 0.3)'
               }}
             >
-              확인
+              {t(lang, 'ok')}
             </button>
           </div>
         </div>
@@ -520,7 +539,7 @@ export function ActionButton({
 }
 
 // 🚢 여객 만족도 설문조사 바텀 시트 팝업 위젯
-export function SurveyPopup({ shipName, shipId }: { shipName: string; shipId: string }) {
+export function SurveyPopup({ shipName, shipId, lang = 'ko' }: { shipName: string; shipId: string; lang?: Lang }) {
   const [mounted, setMounted] = useState(false);
   const [isOpen, setIsOpen] = useState(false);
   const [satisfaction, setSatisfaction] = useState<number | null>(null);
@@ -531,7 +550,7 @@ export function SurveyPopup({ shipName, shipId }: { shipName: string; shipId: st
   const [isSuccess, setIsSuccess] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
-  const labels = ["", "많이 아쉬워요", "조금 아쉬워요", "보통이에요", "만족해요", "매우 만족해요"];
+  const labels = ["", t(lang, 'svRate1'), t(lang, 'svRate2'), t(lang, 'svRate3'), t(lang, 'svRate4'), t(lang, 'svRate5')];
 
   useEffect(() => {
     setMounted(true);
@@ -607,7 +626,7 @@ export function SurveyPopup({ shipName, shipId }: { shipName: string; shipId: st
       setTimeout(closePopup, 1900);
     } catch (err: any) {
       console.error(err);
-      setErrorMsg("제출 중 오류가 발생했습니다. 잠시 후 다시 시도해 주세요.");
+      setErrorMsg(t(lang, 'svError'));
     } finally {
       setSubmitting(false);
     }
@@ -647,7 +666,7 @@ export function SurveyPopup({ shipName, shipId }: { shipName: string; shipId: st
         <div style={{ width: '42px', height: '5px', borderRadius: '3px', background: '#d7e2ea', margin: '8px auto 12px' }} />
         <button 
           onClick={handleSkip} 
-          aria-label="닫기"
+          aria-label={t(lang, 'close')}
           style={{
             position: 'absolute', top: '14px', right: '16px', border: 'none', background: '#f1f6f9',
             width: '32px', height: '32px', borderRadius: '50%', fontSize: '18px', color: '#5b7081',
@@ -667,18 +686,23 @@ export function SurveyPopup({ shipName, shipId }: { shipName: string; shipId: st
             }}>
               ✓
             </div>
-            <h3 style={{ fontSize: '20px', fontWeight: 800 }}>감사합니다!</h3>
+            <h3 style={{ fontSize: '20px', fontWeight: 800 }}>{t(lang, 'svThanks')}</h3>
             <p style={{ color: '#5b7081', fontSize: '14px', margin: '6px 0 0' }}>
-              여러분의 의견이 더 안전한 바닷길을 만듭니다.
+              {t(lang, 'svThanksSub')}
             </p>
           </div>
         ) : (
           <div className="ksvy-body">
             <h3 style={{ fontSize: '20px', fontWeight: 800, margin: '2px 0 4px', letterSpacing: '-.02em' }}>
-              서비스가 도움이 되셨나요?
+              {t(lang, 'svTitle')}
             </h3>
             <p style={{ fontSize: '13.5px', color: '#5b7081', margin: '0 0 16px' }}>
-              {shipName && <span style={{ color: '#1f7a8c', fontWeight: 700 }}>{shipName}</span>} 이용 고객님, 잠깐이면 됩니다. 익명으로 처리됩니다.
+              {t(lang, 'svSub').split('{ship}').map((part, i) => (
+                <React.Fragment key={i}>
+                  {i > 0 && <span style={{ color: '#1f7a8c', fontWeight: 700 }}>{shipName}</span>}
+                  {part}
+                </React.Fragment>
+              ))}
             </p>
 
             {/* 별점 */}
@@ -698,7 +722,7 @@ export function SurveyPopup({ shipName, shipId }: { shipName: string; shipId: st
               ))}
             </div>
             <div style={{ fontSize: '14px', fontWeight: 700, color: '#5b7081', minHeight: '20px', marginBottom: '6px', textAlign: 'center' }}>
-              {satisfaction ? labels[satisfaction] : "별을 눌러 평가해 주세요"}
+              {satisfaction ? labels[satisfaction] : t(lang, 'svRateHint')}
             </div>
 
             {/* 별점을 누르면 열리는 추가 문항 */}
@@ -711,13 +735,13 @@ export function SurveyPopup({ shipName, shipId }: { shipName: string; shipId: st
               }}
             >
               <div style={{ fontSize: '14.5px', fontWeight: 700, margin: '14px 0 8px' }}>
-                필요한 안전정보를 쉽게 확인하셨나요?
+                {t(lang, 'svQ1')}
               </div>
               <div style={{ display: 'flex', gap: '8px' }}>
                 {[
-                  { key: 'yes', label: '네, 쉬웠어요' },
-                  { key: 'ok', label: '보통이에요' },
-                  { key: 'no', label: '아쉬웠어요' }
+                  { key: 'yes', label: t(lang, 'svQ1Yes') },
+                  { key: 'ok', label: t(lang, 'svQ1Ok') },
+                  { key: 'no', label: t(lang, 'svQ1No') }
                 ].map((item) => (
                   <button
                     key={item.key}
@@ -737,12 +761,12 @@ export function SurveyPopup({ shipName, shipId }: { shipName: string; shipId: st
                 ))}
               </div>
               <div style={{ fontSize: '14.5px', fontWeight: 700, margin: '14px 0 8px' }}>
-                승선 전 우리 배 안전정보(점검표·규정)를 확인하셨나요?
+                {t(lang, 'svQ2')}
               </div>
               <div style={{ display: 'flex', gap: '8px' }}>
                 {[
-                  { key: 'yes', label: '네, 확인했어요' },
-                  { key: 'no', label: '아니요' }
+                  { key: 'yes', label: t(lang, 'svQ2Yes') },
+                  { key: 'no', label: t(lang, 'svQ2No') }
                 ].map((item) => (
                   <button
                     key={item.key}
@@ -765,7 +789,7 @@ export function SurveyPopup({ shipName, shipId }: { shipName: string; shipId: st
                 maxLength={500}
                 value={comment}
                 onChange={(e) => setComment(e.target.value)}
-                placeholder="개선 의견이 있다면 남겨주세요 (선택)"
+                placeholder={t(lang, 'svPlaceholder')}
                 style={{
                   width: '100%', marginTop: '12px', border: '1.5px solid #dbe6ed',
                   borderRadius: '12px', padding: '11px', fontFamily: 'inherit',
@@ -797,7 +821,7 @@ export function SurveyPopup({ shipName, shipId }: { shipName: string; shipId: st
                 fontFamily: 'inherit', transition: '.14s'
               }}
             >
-              {submitting ? "제출 중…" : "제출하기"}
+              {submitting ? t(lang, 'svSubmitting') : t(lang, 'svSubmit')}
             </button>
 
             <button 
@@ -808,11 +832,11 @@ export function SurveyPopup({ shipName, shipId }: { shipName: string; shipId: st
                 cursor: 'pointer', fontFamily: 'inherit', padding: '6px'
               }}
             >
-              다음에 할게요 · 오늘 그만 보기
+              {t(lang, 'svSkip')}
             </button>
 
             <p style={{ textAlign: 'center', fontSize: '11.5px', color: '#9aa9b4', marginTop: '12px', lineHeight: 1.5 }}>
-              개인을 식별할 수 있는 정보는 수집하지 않습니다.
+              {t(lang, 'svPrivacy')}
             </p>
           </div>
         )}
@@ -829,7 +853,7 @@ export function SurveyPopup({ shipName, shipId }: { shipName: string; shipId: st
 }
 
 // 🔊 교통약자를 위한 TTS(음성 안내) 버튼
-export function TtsButton({ ttsData }: { ttsData: {
+export function TtsButton({ ttsData, lang = 'ko' }: { lang?: Lang; ttsData: {
   shipName: string;
   statusLabel: string;
   schedules: { time: string; from: string; to: string; status: string }[];
@@ -849,23 +873,23 @@ export function TtsButton({ ttsData }: { ttsData: {
 
   const buildScript = useCallback(() => {
     const lines: string[] = [];
-    lines.push(`안녕하세요. ${ttsData.shipName} 여객선 안전정보 페이지입니다.`);
-    lines.push(`현재 운항 상태는 ${ttsData.statusLabel} 입니다.`);
+    lines.push(t(lang, 'ttsIntro', { ship: ttsData.shipName }));
+    lines.push(t(lang, 'ttsStatus', { status: ttsData.statusLabel }));
 
     if (ttsData.schedules && ttsData.schedules.length > 0) {
-      lines.push(`오늘의 운항 스케줄을 안내해 드리겠습니다.`);
+      lines.push(t(lang, 'ttsSchedIntro'));
       ttsData.schedules.forEach((s, i) => {
-        lines.push(`${i + 1}번째 항차. ${s.time} 출발. ${s.from}에서 ${s.to}행. 상태는 ${s.status} 입니다.`);
+        lines.push(t(lang, 'ttsItem', { i: i + 1, time: s.time, from: s.from, to: s.to, status: s.status }));
       });
     } else {
-      lines.push(`현재 등록된 운항 스케줄 정보가 없습니다.`);
+      lines.push(t(lang, 'ttsNone'));
     }
 
-    lines.push(`이 페이지에서는 출항 전 점검표 확인, 운항관리규정 열람, 여객선 안전정보 조회 등의 메뉴를 이용하실 수 있습니다.`);
-    lines.push(`안전한 바닷길, 한국해양교통안전공단이 함께합니다.`);
+    lines.push(t(lang, 'ttsMenu'));
+    lines.push(t(lang, 'ttsOutro'));
 
     return lines.join(' ');
-  }, [ttsData]);
+  }, [ttsData, lang]);
 
   const handleToggle = () => {
     const synth = window.speechSynthesis;
@@ -879,14 +903,15 @@ export function TtsButton({ ttsData }: { ttsData: {
 
     const text = buildScript();
     const utter = new SpeechSynthesisUtterance(text);
-    utter.lang = 'ko-KR';
+    utter.lang = localeOf(lang);
     utter.rate = 0.95;
     utter.pitch = 1.0;
 
-    // 한국어 음성 선택
+    // 선택한 언어의 음성 선택 (예: ko, en, zh, ja, vi, ru)
     const voices = synth.getVoices();
-    const koVoice = voices.find(v => v.lang.startsWith('ko'));
-    if (koVoice) utter.voice = koVoice;
+    const prefix = lang.split('-')[0];
+    const voice = voices.find(v => v.lang.toLowerCase().startsWith(prefix));
+    if (voice) utter.voice = voice;
 
     utter.onend = () => setIsSpeaking(false);
     utter.onerror = () => setIsSpeaking(false);
@@ -902,8 +927,8 @@ export function TtsButton({ ttsData }: { ttsData: {
   return (
     <button
       onClick={handleToggle}
-      aria-label={isSpeaking ? "음성 안내 정지" : "음성 안내 듣기"}
-      title={isSpeaking ? "음성 안내 정지" : "교통약자를 위한 음성 안내"}
+      aria-label={isSpeaking ? t(lang, 'ttsStop') : t(lang, 'ttsListen')}
+      title={isSpeaking ? t(lang, 'ttsStop') : t(lang, 'ttsListen')}
       style={{
         position: 'fixed',
         bottom: '24px',

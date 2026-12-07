@@ -1,32 +1,22 @@
 'use client';
 
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useTransition } from 'react';
+import { useRouter } from 'next/navigation';
 import { Globe, ChevronDown, Check } from 'lucide-react';
+import { LANGS as LANGUAGES, LANG_COOKIE, type Lang } from '../lib/i18n';
 
-const LANGUAGES = [
-  { code: 'ko', label: '한국어', flag: '🇰🇷' },
-  { code: 'en', label: 'English', flag: '🇺🇸' },
-  { code: 'zh-CN', label: '中文(简体)', flag: '🇨🇳' },
-  { code: 'ja', label: '日本語', flag: '🇯🇵' },
-  { code: 'vi', label: 'Tiếng Việt', flag: '🇻🇳' },
-  { code: 'ru', label: 'Русский', flag: '🇷🇺' }
-];
-
-export function LanguageSwitcher() {
+// 직접 번역한 문구(app/lib/i18n.ts)로 화면을 바꿉니다. 구글 자동번역은 사용하지 않습니다.
+export function LanguageSwitcher({ current }: { current: Lang }) {
+  const router = useRouter();
   const [isOpen, setIsOpen] = useState(false);
-  const [currentLang, setCurrentLang] = useState('ko');
+  const [currentLang, setCurrentLang] = useState<Lang>(current);
+  const [isPending, startTransition] = useTransition();
   const dropdownRef = useRef<HTMLDivElement>(null);
 
-  // 현재 설정된 언어 쿠키 확인
   useEffect(() => {
-    const match = document.cookie.match(/(?:^|;\s*)googtrans=([^;]*)/);
-    if (match && match[1]) {
-      const parts = decodeURIComponent(match[1]).split('/');
-      if (parts.length > 2 && parts[2]) {
-        setCurrentLang(parts[2]);
-      }
-    }
-  }, []);
+    setCurrentLang(current);
+    document.documentElement.lang = current;
+  }, [current]);
 
   // 외부 클릭 시 드롭다운 닫기
   useEffect(() => {
@@ -41,32 +31,19 @@ export function LanguageSwitcher() {
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, [isOpen]);
 
-  const setLanguage = (langCode: string) => {
-    if (langCode === currentLang) {
-      setIsOpen(false);
-      return;
-    }
+  const setLanguage = (langCode: Lang) => {
+    setIsOpen(false);
+    if (langCode === currentLang) return;
 
-    // 구글 번역 쿠키 설정 (한국어에서 타겟 언어로)
+    // 예전 구글 자동번역 쿠키가 남아 있으면 지움
     const domain = window.location.hostname;
-    
-    // 이전 쿠키 삭제 (구글 번역기 충돌 방지)
     document.cookie = `googtrans=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;`;
-    document.cookie = `googtrans=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/; domain=${domain};`;
     document.cookie = `googtrans=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/; domain=.${domain};`;
 
-    if (langCode !== 'ko') {
-      const cookieValue = `/ko/${langCode}`;
-      // 서브도메인 간 공유를 위해 도메인 설정 가능하면 설정
-      document.cookie = `googtrans=${cookieValue}; path=/;`;
-      document.cookie = `googtrans=${cookieValue}; path=/; domain=.${domain};`;
-    }
-
+    // 선택한 언어를 1년간 기억 → 서버가 해당 언어로 화면을 다시 그림
+    document.cookie = `${LANG_COOKIE}=${langCode}; path=/; max-age=31536000; samesite=lax`;
     setCurrentLang(langCode);
-    setIsOpen(false);
-    
-    // 새로고침하여 번역 적용
-    window.location.reload();
+    startTransition(() => router.refresh());
   };
 
   const activeLang = LANGUAGES.find(l => l.code === currentLang) || LANGUAGES[0];
@@ -94,7 +71,7 @@ export function LanguageSwitcher() {
         }}
       >
         <Globe size={16} color="#0284c7" />
-        <span style={{ marginRight: '2px' }}>{activeLang.flag} {activeLang.label}</span>
+        <span style={{ marginRight: '2px', opacity: isPending ? 0.5 : 1 }}>{activeLang.flag} {activeLang.label}</span>
         <ChevronDown size={14} color="#94a3b8" style={{ transform: isOpen ? 'rotate(180deg)' : 'none', transition: 'transform 0.2s' }} />
       </button>
 
@@ -147,9 +124,6 @@ export function LanguageSwitcher() {
               {currentLang === lang.code && <Check size={16} strokeWidth={3} />}
             </button>
           ))}
-          <div style={{ borderTop: '1px solid #f1f5f9', marginTop: '4px', paddingTop: '8px', paddingLeft: '14px', paddingRight: '14px', fontSize: '0.7rem', color: '#cbd5e1', lineHeight: 1.3 }}>
-            * Powered by Google Translate
-          </div>
         </div>
       )}
     </div>

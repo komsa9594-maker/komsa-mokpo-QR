@@ -1,7 +1,8 @@
 'use client';
 import { ChevronRight } from 'lucide-react';
+import { t, type Lang } from '../lib/i18n';
 
-export function BandStatusButton({ shipId }: { shipId: string }) {
+export function BandStatusButton({ shipId, lang = 'ko' }: { shipId: string; lang?: Lang }) {
   return (
     <a 
       href="https://band.us/band/71958658/post" 
@@ -30,11 +31,11 @@ export function BandStatusButton({ shipId }: { shipId: string }) {
         transition: 'transform 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275)' 
       }}
     >
-      <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '1.05rem', fontWeight: 850, whiteSpace: 'nowrap' }}>
-        📢 실시간 운항동태 (네이버 밴드) <ChevronRight size={18} />
+      <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '1.05rem', fontWeight: 850, whiteSpace: lang === 'ko' ? 'nowrap' : 'normal', textAlign: 'center' }}>
+        {t(lang, 'bandTitle')} <ChevronRight size={18} />
       </div>
       <div style={{ fontSize: '0.85rem', opacity: 0.95, marginTop: '6px', fontWeight: 500, letterSpacing: '-0.2px' }}>
-        목포 여객선 운항정보를 가장 빠르게 확인하세요
+        {t(lang, 'bandDesc')}
       </div>
     </a>
   );
