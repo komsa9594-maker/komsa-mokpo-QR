@@ -152,7 +152,7 @@ export default async function ShipPage({ params }: { params: Promise<{ shipId: s
               fontSize: '1rem', color: '#334155', fontWeight: 900, 
               letterSpacing: '-0.5px', background: '#f8fafc',
               padding: '8px 14px', borderRadius: '15px', border: '1px solid #e2e8f0',
-              display: 'flex', alignItems: 'center', gap: '6px'
+              display: 'flex', alignItems: 'center', gap: '6px', whiteSpace: 'nowrap', flexShrink: 0
             }}>
               📅 {displayDate}
             </div>
@@ -160,8 +160,8 @@ export default async function ShipPage({ params }: { params: Promise<{ shipId: s
             <div className="glowing" style={{ 
               background: statusInfo.color, color: '#fff', 
               padding: '8px 18px', borderRadius: '15px', fontWeight: 900, 
-              fontSize: '1.15rem', boxShadow: '0 4px 12px rgba(0,0,0,0.1)',
-              display: 'flex', alignItems: 'center', gap: '6px'
+              fontSize: lang === 'ko' ? '1.15rem' : '1rem', boxShadow: '0 4px 12px rgba(0,0,0,0.1)',
+              display: 'flex', alignItems: 'center', gap: '6px', textAlign: 'center', lineHeight: 1.25
             }}>
               {statusInfo.emoji} {trStatus(lang, statusInfo.label)}
             </div>
@@ -182,8 +182,8 @@ export default async function ShipPage({ params }: { params: Promise<{ shipId: s
               else if (statusTxt.includes('통제') || statusTxt.includes('결항') || statusTxt.includes('비운') || statusTxt.includes('휴항')) { statusColor = '#ef4444'; statusBg = '#ef444418'; }
               return (
                 <div key={i} style={{ display: 'flex', gap: '0.8rem', alignItems: 'center', justifyContent: 'center', marginBottom: '0.6rem' }}>
-                  <span style={{ fontWeight: 900, fontSize: '1rem', color: '#1e293b' }}>🕐 {formatTime(s.sail_tm)}</span>
-                  <span style={{ fontSize: '0.72rem', fontWeight: 900, padding: '3px 10px', borderRadius: '6px', background: statusBg, border: `1px solid ${statusColor}44`, color: statusColor }}>{trStatus(lang, statusTxt)}</span>
+                  <span style={{ fontWeight: 900, fontSize: '1rem', color: '#1e293b', whiteSpace: 'nowrap' }}>🕐 {formatTime(s.sail_tm)}</span>
+                  <span style={{ fontSize: '0.72rem', fontWeight: 900, padding: '3px 10px', borderRadius: '6px', whiteSpace: 'nowrap', background: statusBg, border: `1px solid ${statusColor}44`, color: statusColor }}>{trStatus(lang, statusTxt)}</span>
                   <span style={{ opacity: 0.1 }}>|</span>
                   <span style={{ fontWeight: 600, fontSize: '0.88rem', color: '#64748b' }}>{trPort(lang, s.oport_nm)} ➔ {trPort(lang, s.dest_nm)}</span>
                 </div>

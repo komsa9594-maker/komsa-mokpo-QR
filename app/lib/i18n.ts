@@ -51,7 +51,7 @@ const DICT = {
 
   // ── 운항 상태 ──
   stReady: { ko: '정보 준비 중', en: 'Info pending', 'zh-CN': '信息准备中', ja: '情報準備中', vi: 'Đang cập nhật', ru: 'Нет данных' },
-  stNormal: { ko: '정상 운항', en: 'Operating normally', 'zh-CN': '正常运航', ja: '通常運航', vi: 'Hoạt động bình thường', ru: 'Рейсы по графику' },
+  stNormal: { ko: '정상 운항', en: 'Normal service', 'zh-CN': '正常运航', ja: '通常運航', vi: 'Hoạt động bình thường', ru: 'Рейсы по графику' },
   stNoService: { ko: '비운항', en: 'Not operating', 'zh-CN': '停航', ja: '運休', vi: 'Không chạy', ru: 'Не выполняется' },
   stControl: { ko: '운항 통제', en: 'Suspended', 'zh-CN': '运航管制', ja: '運航規制', vi: 'Tạm dừng chạy tàu', ru: 'Рейсы приостановлены' },
   stDelay: { ko: '대기 / 지연', en: 'Waiting / Delayed', 'zh-CN': '等待 / 延误', ja: '待機 / 遅延', vi: 'Chờ / Trễ', ru: 'Ожидание / задержка' },

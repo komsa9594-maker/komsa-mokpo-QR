@@ -464,7 +464,7 @@ export function ActionButton({
           {/* 📝 텍스트 + 우측 컨테이너 (정렬 유지) */}
           <div style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center', minHeight: '56px', gap: '5px', minWidth: 0 }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <span className={styles.actionTitle} style={{ lineHeight: 1.2 }}>{label || title}</span>
+              <span className={styles.actionTitle} style={{ lineHeight: 1.2, ...(lang !== 'ko' ? { whiteSpace: 'normal', overflow: 'visible' } : {}) }}>{label || title}</span>
               {guideText && (
                 <span className={styles.actionGuide}>
                   {guideText} <ChevronRight size={14} strokeWidth={3} />
