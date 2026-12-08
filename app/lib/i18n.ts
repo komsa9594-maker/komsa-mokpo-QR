@@ -239,6 +239,64 @@ export function trPort(lang: Lang, ko: string): string {
   return romanize(name);
 }
 
+// ── 선박명 영문 표기 (외국어 화면 공통, 한글명은 아래에 함께 표기) ──
+// 영어에서 온 이름은 원래 영어로, 우리말 이름은 로마자로. '○호'는 No.○
+// ※ 초안: 선박국적증서·선사 공식 영문명과 다르면 여기만 고치면 됨
+const SHIPS: Record<string, string> = {
+  '가사페리호': 'Gasa Ferry',
+  '뉴돌핀호': 'New Dolphin',
+  '뉴드림호': 'New Dream',
+  '뉴엔젤호': 'New Angel',
+  '뉴퀸': 'New Queen',
+  '대흥고속카페리': 'Daeheung Express Car Ferry',
+  '도초카훼리2호': 'Docho Car Ferry No.2',
+  '도초카훼리호': 'Docho Car Ferry',
+  '동양골드': 'Dongyang Gold',
+  '산타모니카': 'Santa Monica',
+  '새섬관매호': 'Saeseom Gwanmae',
+  '새섬두레호': 'Saeseom Dure',
+  '섬드리비금농협고속페리': 'Seomdeuri Bigeum Nonghyup Express Ferry',
+  '섬사랑3호': 'Seomsarang No.3',
+  '섬사랑6호': 'Seomsarang No.6',
+  '섬사랑9호': 'Seomsarang No.9',
+  '섬사랑10호': 'Seomsarang No.10',
+  '섬사랑11호': 'Seomsarang No.11',
+  '섬사랑12호': 'Seomsarang No.12',
+  '섬사랑13호': 'Seomsarang No.13',
+  '섬사랑15호': 'Seomsarang No.15',
+  '섬사랑16호': 'Seomsarang No.16',
+  '섬사랑17호': 'Seomsarang No.17',
+  '슬로시티호': 'Slow City',
+  '슬로시티2호': 'Slow City No.2',
+  '슬로시티3호': 'Slow City No.3',
+  '슬로시티5호': 'Slow City No.5',
+  '슬로시티6호': 'Slow City No.6',
+  '슬로아일랜드호': 'Slow Island',
+  '엔젤호': 'Angel',
+  '영광사랑': 'Yeonggwang Sarang',
+  '우도랜드1호': 'Udo Land No.1',
+  '천사1호': 'Cheonsa No.1',
+  '천사2호': 'Cheonsa No.2',
+  '천사3호': 'Cheonsa No.3',
+  '천사카훼리호': 'Cheonsa Car Ferry',
+  '퀸메리': 'Queen Mary',
+  '퀸제누비아': 'Queen Jenuvia',
+  '퀸제누비아2': 'Queen Jenuvia 2',
+  '퍼스트엔젤': 'First Angel',
+  '플로피아': 'Flopia',
+  '플로피아2': 'Flopia 2',
+  '핑크돌핀호': 'Pink Dolphin',
+  '한림페리11호': 'Hallim Ferry No.11',
+  '해진고속카페리': 'Haejin Express Car Ferry',
+  '해진아일랜드': 'Haejin Island',
+};
+
+/** 외국어 화면용 선박 영문명. 한국어이거나 등록 안 된 선박이면 null(한글명 그대로 표시) */
+export function trShip(lang: Lang, ko: string): string | null {
+  if (lang === 'ko' || !ko) return null;
+  return SHIPS[ko.trim()] ?? null;
+}
+
 // ── 운항 통제 사유 (자주 나오는 것만, 그 외 원문) ──
 const REASONS: [string, Entry][] = [
   ['풍랑경보', { ko: '풍랑경보', en: 'High-seas warning', 'zh-CN': '风浪警报', ja: '波浪警報', vi: 'Cảnh báo sóng lớn', ru: 'Штормовое предупреждение' }],

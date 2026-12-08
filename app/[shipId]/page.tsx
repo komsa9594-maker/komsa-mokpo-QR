@@ -7,7 +7,7 @@ import { BandStatusButton } from './BandStatusButton';
 import { ShieldCheck, Activity, MapPin, Zap, CheckSquare, Navigation, ShieldAlert } from 'lucide-react';
 import { fetchShipSchedule, getStatusInfo, formatTime, formatDate } from '../lib/komsa';
 import { cookies, headers } from 'next/headers';
-import { resolveLang, localeOf, t, trStatus, trPort, trReason, LANG_COOKIE } from '../lib/i18n';
+import { resolveLang, localeOf, t, trStatus, trPort, trReason, trShip, LANG_COOKIE } from '../lib/i18n';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 0; // 캐시 즉시 무효화
@@ -26,6 +26,9 @@ export default async function ShipPage({ params }: { params: Promise<{ shipId: s
   // 🌐 언어: 사용자가 고른 언어(쿠키) → 없으면 휴대폰 언어 설정 → 기본 한국어
   const lang = resolveLang((await cookies()).get(LANG_COOKIE)?.value, (await headers()).get('accept-language'));
   const locale = localeOf(lang);
+  // 🚢 외국어 화면: 영문 선박명 + 한글명 병기 (승선권·안내판 한글과 맞춰 볼 수 있도록)
+  const shipEn = trShip(lang, ship.name);
+  const shipDisplayName = shipEn ?? ship.name;
 
   const config = await prisma.systemConfig.findUnique({ where: { id: 'global' } });
   const announcements = await prisma.announcement.findMany({
@@ -97,7 +100,7 @@ export default async function ShipPage({ params }: { params: Promise<{ shipId: s
   }));
 
   const ttsData = {
-    shipName: ship.name,
+    shipName: shipDisplayName,
     statusLabel: trStatus(lang, statusInfo.label),
     schedules: ttsSchedules
   };
@@ -105,7 +108,7 @@ export default async function ShipPage({ params }: { params: Promise<{ shipId: s
   return (
     <div className={styles.container}>
       <NoticePopup message={config?.tomorrowWeather} announcements={announcements} lang={lang} />
-      <SurveyPopup shipName={ship.name} shipId={ship.id} lang={lang} />
+      <SurveyPopup shipName={ship.name} displayName={shipDisplayName} shipId={ship.id} lang={lang} />
       <TtsButton ttsData={ttsData} lang={lang} />
       <Tracker shipId={ship.id} />
       
@@ -130,7 +133,14 @@ export default async function ShipPage({ params }: { params: Promise<{ shipId: s
 
         {/* 🚢 선박 이름 */}
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '10px' }}>
-          <h1 className={styles.shipName} style={{ fontSize: '2.1rem', marginBottom: 0, letterSpacing: '-1.2px' }}>{ship.name}</h1>
+          {shipEn ? (
+            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', minWidth: 0 }}>
+              <h1 className={styles.shipName} lang="en" style={{ fontSize: shipEn.length > 16 ? '1.45rem' : '1.85rem', marginBottom: 0, letterSpacing: '-0.5px', lineHeight: 1.2, textAlign: 'center' }}>{shipEn}</h1>
+              <span lang="ko" style={{ fontSize: '0.95rem', fontWeight: 700, color: '#64748b', marginTop: '2px' }}>{ship.name}</span>
+            </div>
+          ) : (
+            <h1 className={styles.shipName} style={{ fontSize: '2.1rem', marginBottom: 0, letterSpacing: '-1.2px' }}>{ship.name}</h1>
+          )}
           <FavoriteButton shipId={ship.id} lang={lang} />
         </div>
       </header>

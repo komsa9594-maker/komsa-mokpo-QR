@@ -539,7 +539,7 @@ export function ActionButton({
 }
 
 // 🚢 여객 만족도 설문조사 바텀 시트 팝업 위젯
-export function SurveyPopup({ shipName, shipId, lang = 'ko' }: { shipName: string; shipId: string; lang?: Lang }) {
+export function SurveyPopup({ shipName, displayName, shipId, lang = 'ko' }: { shipName: string; displayName?: string; shipId: string; lang?: Lang }) {
   const [mounted, setMounted] = useState(false);
   const [isOpen, setIsOpen] = useState(false);
   const [satisfaction, setSatisfaction] = useState<number | null>(null);
@@ -699,7 +699,7 @@ export function SurveyPopup({ shipName, shipId, lang = 'ko' }: { shipName: strin
             <p style={{ fontSize: '13.5px', color: '#5b7081', margin: '0 0 16px' }}>
               {t(lang, 'svSub').split('{ship}').map((part, i) => (
                 <React.Fragment key={i}>
-                  {i > 0 && <span style={{ color: '#1f7a8c', fontWeight: 700 }}>{shipName}</span>}
+                  {i > 0 && <span style={{ color: '#1f7a8c', fontWeight: 700 }}>{displayName || shipName}</span>}
                   {part}
                 </React.Fragment>
               ))}
